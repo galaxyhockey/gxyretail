@@ -12,7 +12,7 @@
    so it must never touch another school's caches.
    ============================================================ */
 
-const VERSION = 'endcap-v2';
+const VERSION = 'endcap-v3';
 const SHELL   = `${VERSION}-shell`;
 const VENDOR  = `${VERSION}-vendor`;
 
@@ -26,6 +26,8 @@ const SHELL_FILES = [
   './assets/config.js',
   './assets/labs.js',
   './assets/fieldkit.js',
+  './assets/pharmacy-view.js',
+  './assets/content/pharmacy.js',
   './assets/pwa.js',
   './assets/content/index.js',
   './assets/content/sources.js',

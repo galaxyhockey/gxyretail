@@ -477,3 +477,49 @@ table.audit .x{border:0;background:none;color:var(--magenta);cursor:pointer;font
   .pager{flex-direction:column}.pager a{max-width:none}
   .tile dd{font-size:26px}
 }
+
+/* ---------- pharmacy ---------- */
+.tabs-a{font-family:var(--d);font-weight:700;font-size:13.5px;background:var(--paper);border:1px solid var(--rule);border-radius:999px;padding:7px 14px;color:var(--ink-2);text-decoration:none}
+.tabs-a:hover{color:var(--ink);border-color:var(--ink-2)}
+.tabs-a[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.ph-warn{background:var(--warn-bg);border:1px solid var(--rule);border-left:5px solid var(--tag);border-radius:var(--radius);padding:12px 15px;margin:0 0 14px;font-size:15px}
+.ph-warn.red{background:var(--no-bg);border-left-color:var(--red)}
+.ph-warn.ok{background:var(--ok-bg);border-left-color:var(--green)}
+.ph-warn b{font-family:var(--d)}
+.ph-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ph-tools .search{max-width:460px}
+.ph-tools select{font-family:var(--b);font-size:15px;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);max-width:100%}
+.ph-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ph-cats button{font-family:var(--d);font-weight:700;font-size:13px;background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--cc,var(--ink-2));border-radius:5px;padding:6px 11px;cursor:pointer;color:var(--ink)}
+.ph-cats button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ph-group h3.sub{display:flex;align-items:center;gap:8px}
+.dot-c{width:12px;height:12px;border-radius:3px;background:var(--cc);display:inline-block}
+.ph-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ph-card{position:relative;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-top:5px solid var(--cc);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow)}
+.ph-card:hover{border-color:var(--ink);border-top-color:var(--cc)}
+.ph-brand{font-family:var(--m);font-size:11px;font-weight:700;color:var(--tag-ink);background:var(--tag);align-self:flex-start;padding:1px 7px;border-radius:3px}
+.ph-card b{font-family:var(--d);font-size:17px;line-height:1.2;margin-top:4px}
+.ph-cls{font-family:var(--m);font-size:10.5px;color:var(--ink-2)}
+.ph-use{font-size:14px;color:var(--ink-2);line-height:1.45}
+.ph-seen{position:absolute;top:10px;right:10px;font-family:var(--m);font-size:10px;color:var(--green);font-weight:700}
+.ph-ingr{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ph-ingr span{font-family:var(--m);font-size:11.5px;font-weight:700;background:var(--navy);color:var(--tag);padding:3px 8px;border-radius:3px}
+.ph-dose{background:var(--info-bg);border-left:4px solid var(--cyan);border-radius:6px;padding:12px 15px}
+.ph-dose p{margin:0 0 6px}
+.ph-onset{font-size:15px}
+.ph-list{margin:0;padding-left:20px}.ph-list li{margin-bottom:6px}
+.ph-list.warn li::marker{color:var(--red)}
+.ph-store p{margin:0 0 8px}
+.ph-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.ph-chips a,.ph-chips button{font-family:var(--d);font-weight:700;font-size:13px;background:var(--paper-2);border:1px solid var(--rule);border-radius:999px;padding:5px 11px;color:var(--ink);text-decoration:none;cursor:pointer}
+.ph-chips a:hover,.ph-chips button:hover{border-color:var(--magenta)}
+.ph-rows{display:grid;gap:8px}
+.ph-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:baseline;text-decoration:none;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-left:5px solid var(--cc);border-radius:var(--radius);padding:10px 14px}
+.ph-row:hover{border-color:var(--ink);border-left-color:var(--cc)}
+.ph-row b{font-family:var(--d)}
+.ph-row span{font-size:14px;color:var(--ink-2)}
+.ph-row em{font-style:normal;font-family:var(--m);font-size:11px;color:var(--ink-2)}
+#ph-checker tr.dup td{background:var(--no-bg)}
+.ph-primer{margin-bottom:12px}
+.ph-primer p{margin:6px 0 0;font-size:15.5px;line-height:1.6}
+@media (max-width:760px){ .ph-row{grid-template-columns:1fr;gap:2px} }

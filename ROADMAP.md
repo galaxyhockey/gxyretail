@@ -11,6 +11,8 @@
 - **Own theme.** "Shelf and tag", with light and dark modes and a shelf-tag icon.
 - **Standalone repository.** Moved out of `gxylycium/retail/`, with its own config, lock generator and rules.
 
+- **Pharmacy aisle.** A guide to 75 OTC and behind-the-counter drugs, with a symptom finder, an ingredient-overlap checker, practice questions and a primer. It feeds the daily question and review deck.
+
 ## Next
 
 1. **Seasonal sets.** Add a holiday/back-to-school unit pack that the daily question favors in season.

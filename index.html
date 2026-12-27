@@ -110,6 +110,7 @@
     <button data-v="program">Program</button>
     <button data-v="labs">Labs</button>
     <button data-v="field">Field</button>
+    <button data-v="pharmacy">Pharmacy</button>
     <button data-v="reference">Reference</button>
     <button data-v="settings">Settings</button>
   </div>
@@ -216,6 +217,9 @@
   <div id="field-one" class="hide"></div>
 </div>
 
+<!-- ============ PHARMACY ============ -->
+<div class="view" id="v-pharmacy"></div>
+
 <!-- ============ REFERENCE ============ -->
 <div class="view" id="v-reference">
   <section id="s-ref" data-rail="Reference">
@@ -273,6 +277,7 @@
   <section id="s-study" data-rail="Study settings">
     <h2>Study settings</h2>
     <label class="pref"><input type="checkbox" id="pref-vocab"> Include vocabulary cards in the review deck</label>
+    <label class="pref"><input type="checkbox" id="pref-pharm"> Include pharmacy drugs you have studied in the review deck and question of the day</label>
     <label class="pref">Daily question draws from
       <select id="pref-pool"><option value="met">units I have opened (recommended)</option><option value="all">the whole program</option></select></label>
   </section>
@@ -313,7 +318,8 @@
   document.title = `${HOME.name} — ${HOME.tagline||'a field school'}`;
   const chips = document.getElementById('hero-courses');
   if(chips) chips.innerHTML = COURSES.map(c =>
-    `<a class="disc-chip" href="#program/${c.id}" style="border-left-color:${c.color}">${c.code} ${c.title}</a>`).join('');
+    `<a class="disc-chip" href="#program/${c.id}" style="border-left-color:${c.color}">${c.code} ${c.title}</a>`).join('') +
+    `<a class="disc-chip" href="#pharmacy" style="border-left-color:#2E6E7E">Pharmacy aisle</a>`;
 </script>
 </body>
 </html>

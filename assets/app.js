@@ -10,6 +10,7 @@ import { COURSES, STAGES } from './content/index.js';
 import { SRC, SRC_GROUPS } from './content/sources.js';
 import { LABS, labById } from './labs.js';
 import { mountKit, defaultKit } from './fieldkit.js';
+import { renderPharmacy, pharmQuestions, pharmCards, pharmKey, DRUG } from './pharmacy-view.js';
 import { initPWA } from './pwa.js';
 import { HOME, ALLOWED_UIDS } from './config.js';
 
@@ -49,6 +50,7 @@ COURSES.forEach(c => {
   c.units.forEach(u => u.qs.forEach((q,i) => QBANK.push({ id:`${key(c.id,u.n)}#${i}`, q:q[0], o:q[1], a:q[2], why:q[3], cid:c.id, uk:key(c.id,u.n), tag:`${c.code} · ${u.n} ${u.title}`, color:c.color })));
   c.quiz.forEach((q,i) => QBANK.push({ id:`${c.id}#q${i}`, q:q[0], o:q[1], a:q[2], why:q[3], cid:c.id, uk:null, tag:`${c.code} · course review`, color:c.color }));
 });
+QBANK.push(...pharmQuestions());          // pharmacy questions join once their drug page is opened
 const QB = Object.fromEntries(QBANK.map(q => [q.id, q]));
 
 const met = k => !!(OPENED[k] || PROGRESS[k]);
@@ -132,7 +134,7 @@ function route(){
   document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-'+v));
   document.body.classList.toggle('compact', v !== 'home');   // the full masthead only on the Console
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v===v));
-  ({ home:renderHome, program:renderProgram, labs:renderLabs, field:renderField, reference:renderReference, settings:()=>{} })[v]();
+  ({ home:renderHome, program:renderProgram, labs:renderLabs, field:renderField, pharmacy:renderPharmacyView, reference:renderReference, settings:()=>{} })[v]();
   window.scrollTo({top:0, behavior:'instant'});
   buildRail();
 }
@@ -176,8 +178,9 @@ function renderHome(){
    days; miss the retry and it comes back in three. A short bonus round
    is always available but does not count toward the streak.          */
 function dailyPool(){
-  let pool = PREFS.pool === 'all' ? QBANK : QBANK.filter(q => q.uk ? met(q.uk) : courseMet(q.cid));
-  if(pool.length < 8) pool = QBANK.filter(q => q.cid === COURSES[0].id || (q.uk ? met(q.uk) : courseMet(q.cid)));
+  const bank = PREFS.pharm === false ? QBANK.filter(q => q.cid !== 'pharm') : QBANK;
+  let pool = PREFS.pool === 'all' ? bank : bank.filter(q => q.uk ? met(q.uk) : courseMet(q.cid));
+  if(pool.length < 8) pool = bank.filter(q => q.cid === COURSES[0].id || (q.uk ? met(q.uk) : courseMet(q.cid)));
   return pool;
 }
 function pickDaily(){
@@ -237,7 +240,8 @@ function dailyWhy(q, ok){
   return `<div class="daily-ans ${ok?'ok':'no'}"><b>${ok?'Right.':'Not quite.'}</b> ${q.why}
     ${ok?'':'<span class="fine"> This one will come back in a couple of days.</span>'}</div>
     <div class="daily-more">
-      ${q.uk ? `<a class="btn ghost" href="#program/${q.cid}/${UNIT[q.uk].u.n}">Reread unit ${UNIT[q.uk].u.n}</a>` : `<a class="btn ghost" href="#program/${q.cid}">Open ${COURSE[q.cid].code}</a>`}
+      ${q.cid === 'pharm' ? `<a class="btn ghost" href="#pharmacy/${q.uk.slice(6)}">Open ${esc(DRUG[q.uk.slice(6)]?.name || 'the drug page')}</a>`
+        : q.uk ? `<a class="btn ghost" href="#program/${q.cid}/${UNIT[q.uk].u.n}">Reread unit ${UNIT[q.uk].u.n}</a>` : `<a class="btn ghost" href="#program/${q.cid}">Open ${COURSE[q.cid].code}</a>`}
       <button class="btn ghost" id="daily-bonus">Bonus question</button>
       <button class="btn ghost" id="daily-keep">Keep in notebook</button></div>
     <div id="daily-bonus-box"></div>`;
@@ -612,6 +616,18 @@ function download(name, text, type){
 }
 
 /* ============================================================
+   PHARMACY — the drugstore aisle (see pharmacy-view.js)
+   ============================================================ */
+function renderPharmacyView(){
+  renderPharmacy({
+    root: $('v-pharmacy'), args: ARGS, isMet: met,
+    open: id => { const k = pharmKey(id); if(!OPENED[k]){ OPENED[k] = Date.now(); save('opened', OPENED); } },
+    addNote,
+    missQ: id => { if(QB[id] && !DAILY.miss[id]){ DAILY.miss[id] = dayNum()+2; save('daily', DAILY); } },
+  });
+}
+
+/* ============================================================
    REFERENCE — review, glossary, formulas, cases, library
    ============================================================ */
 function renderReference(){
@@ -630,13 +646,14 @@ function allCards(){
     out.push({ id:'c:'+k, q:u.check.q, a:u.check.a, tag:`${c.code} · ${u.n} ${u.title}`, color:c.color, kind:'Check' });
     if(PREFS.vocab) u.terms.forEach((t,i) => out.push({ id:`t:${k}:${i}`, q:`What does <b>${esc(t[0])}</b> mean?`, a:esc(t[1]), tag:`${c.code} · vocabulary`, color:c.color, kind:'Term' }));
   });
+  if(PREFS.pharm !== false) out.push(...pharmCards(met));
   return out;
 }
 function dueCards(){ const t = dayNum(); return allCards().filter(card => { const s = SRS[card.id]; return !s || s.due <= t; }); }
 let reviewQueue = [];
 function paintReviewIdle(){
   const due = dueCards(), all = allCards();
-  $('review-meta').textContent = `${all.length} cards from ${UNITS.filter(x=>met(x.k)).length} opened units · ${all.filter(c=>SRS[c.id]).length} seen · ${due.length} due today`;
+  $('review-meta').textContent = `${all.length} cards from ${UNITS.filter(x=>met(x.k)).length} opened units and the drugs you’ve studied · ${all.filter(c=>SRS[c.id]).length} seen · ${due.length} due today`;
   $('review-body').innerHTML = due.length
     ? `<div class="flash-empty"><b>${due.length}</b> card${due.length>1?'s are':' is'} ready. Sessions take up to 20 cards, mixed across courses, so you practise telling ideas apart.
        <div class="flash-btns"><button class="btn big" id="review-start">Start review</button></div></div>`
@@ -739,6 +756,9 @@ function buildSettings(){
     if(th.value === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = th.value;
   };
 
+  const ph = $('pref-pharm');
+  ph.checked = PREFS.pharm !== false;
+  ph.onchange = () => { PREFS.pharm = ph.checked; save('prefs', PREFS); buildRail(); };
   const v = $('pref-vocab'), p = $('pref-pool');
   v.checked = PREFS.vocab !== false; p.value = PREFS.pool || 'met';
   v.onchange = () => { PREFS.vocab = v.checked; save('prefs', PREFS); buildRail(); };

@@ -50,6 +50,26 @@ That is 50 units, 186 multiple-choice questions and 296 vocabulary terms.
 - **Transcript.** Units done, quiz and assignment bests, and field reports per course.
 - **Reference.** A searchable glossary, a formula sheet, a case file (filter factual or hypothetical), and a library of every source with the units that cite it.
 
+## The pharmacy aisle
+
+The **Pharmacy** tab is a guide to the 75 major nonprescription and behind-the-counter medicines you'd find at a Schnucks pharmacy or a Walgreens. It covers Tylenol, Advil, Aleve, Chloraseptic, Sudafed, NyQuil, Claritin, Flonase, Pepcid, Prilosec, MiraLAX, Neosporin, Plan B, Opill, Narcan and many more.
+
+Each drug page gives:
+- the generic and brand names, drug class and active ingredients
+- what it's for and how it works
+- typical label directions for adults and children 12+, and how fast it works
+- warnings, what not to combine it with, when to ask a pharmacist first, and notes for children
+- where it sits in the store, the store-brand reality, and a regulatory or retail fact
+- links to its official labels on DailyMed and to MedlinePlus
+
+The tab also has:
+- **Symptom finder.** Shows the options for each symptom, with "when not to self-treat" warnings.
+- **Overlap checker.** Lists the active ingredients across products taken together and flags duplicates, such as NyQuil + Tylenol (acetaminophen twice) or Advil PM + Benadryl (diphenhydramine twice). It also flags class overlaps such as two NSAIDs or two sedating antihistamines.
+- **Practice.** Hand-written safety questions, plus brand → active-ingredient questions generated from the product list.
+- **Pharmacy 101.** Covers OTC vs. behind-the-counter vs. prescription, reading the Drug Facts label, why store brands are the same medicine, five safety rules, and the pharmacy as a business.
+
+Drugs you open join the review deck and the question of the day. Settings → Study settings can turn that off. The content is in `assets/content/pharmacy.js` and is for learning, not medical advice: directions summarize typical labels, and the package is the authority.
+
 ## Sources and integrity
 
 The lessons are original writing. The primary text is Lumen Learning's open *Retail Management* ([LibreTexts](https://commons.libretexts.org/book/biz-44956)). Supplemental sources are OpenStax *Principles of Marketing* (chapters 3, 5, 12, 15, 17, 18), Saylor's open marketing text, a second LibreTexts retail text, U.S. government data (Census retail and e-commerce, BLS, USDA ERS, the FTC pricing guides and slotting study, NIST), Costco's 10-K, trade press for Schnucks' Tally robots and Schnucks Rewards, and peer-reviewed research on elasticity, promotions, price endings, choice overload, out-of-stocks, shelf space, waiting lines and service quality. The whole list is in `assets/content/sources.js` and on the Library tab.

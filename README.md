@@ -68,6 +68,24 @@ The tab also has:
 - **Practice.** Hand-written safety questions, plus brand → active-ingredient questions generated from the product list.
 - **Pharmacy 101.** Covers OTC vs. behind-the-counter vs. prescription, reading the Drug Facts label, why store brands are the same medicine, five safety rules, and the pharmacy as a business.
 
+**Prescriptions.** A second guide covers 73 of the most commonly filled prescription drugs in 14 condition groups, from Lipitor, lisinopril and metformin to Eliquis, Ozempic and Zepbound, Zoloft, Adderall, Norco, Advair, Z-Paks and EpiPens. Each page gives:
+- the generic and brand names and drug class
+- what it's for, how it works, and how it's usually taken (no doses, since a prescriber sets those)
+- common side effects and the FDA boxed warning, if it has one
+- interactions and what gets monitored
+- DEA schedule and generic availability
+- what happens at the pharmacy counter, plus a business or regulatory fact
+
+Pharmacy 101 adds a primer on the prescription counter:
+- how a prescription is filled
+- brand vs. generic, and biosimilars
+- controlled-substance schedules
+- PBMs, prior authorization and Medicare drug-price negotiation
+- the counter as a business
+- what to ask your pharmacist
+
+Practice adds 32 prescription questions and 70 generated brand → generic questions.
+
 Drugs you open join the review deck and the question of the day. Settings → Study settings can turn that off. The content is in `assets/content/pharmacy.js` and is for learning, not medical advice: directions summarize typical labels, and the package is the authority.
 
 ## Sources and integrity

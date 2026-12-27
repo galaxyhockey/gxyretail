@@ -523,3 +523,11 @@ table.audit .x{border:0;background:none;color:var(--magenta);cursor:pointer;font
 .ph-primer{margin-bottom:12px}
 .ph-primer p{margin:6px 0 0;font-size:15.5px;line-height:1.6}
 @media (max-width:760px){ .ph-row{grid-template-columns:1fr;gap:2px} }
+.ph-boxed{border:2px solid var(--ink);border-radius:4px;padding:12px 15px;margin:16px 0 4px;background:var(--paper)}
+.ph-boxed .k{display:inline-block;font-family:var(--m);font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:2px 8px;border-radius:3px}
+.ph-boxed p{margin:8px 0 0;font-weight:600}
+.ph-brand.rx{background:var(--navy);color:var(--tag)}
+.ph-sched{position:absolute;top:12px;right:12px;font-family:var(--m);font-size:10px;font-weight:700;color:#fff;background:var(--red);padding:1px 6px;border-radius:3px}
+.ph-card .ph-sched + b{margin-top:4px}
+.ph-ingr .sched{background:var(--red);color:#fff}
+.ph-ingr .gen{background:var(--paper-2);color:var(--ink);border:1px solid var(--rule)}

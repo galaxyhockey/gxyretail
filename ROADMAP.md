@@ -12,6 +12,7 @@
 - **Standalone repository.** Moved out of `gxylycium/retail/`, with its own config, lock generator and rules.
 
 - **Pharmacy aisle.** A guide to 75 OTC and behind-the-counter drugs, with a symptom finder, an ingredient-overlap checker, practice questions and a primer. It feeds the daily question and review deck.
+- **Prescription counter.** Covers 73 commonly filled prescription drugs, including boxed warnings, interactions, monitoring, DEA schedules, generic status and counter notes. It adds a primer on fills, generics, PBMs and Medicare negotiation, plus brand → generic practice questions.
 
 ## Next
 

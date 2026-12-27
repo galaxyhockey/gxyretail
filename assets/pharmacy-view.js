@@ -6,10 +6,13 @@
    reaches into app state directly.
    ============================================================ */
 import { DRUGS, PHARM_CATS, SYMPTOMS, PRODUCTS, CLASS_RULES, PHARM_QS, PRIMER, PHARM_SRC } from './content/pharmacy.js';
+import { RX, RX_CATS, RX_QS, RX_PRIMER } from './content/rx.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CAT = Object.fromEntries(PHARM_CATS.map(([k,t,c]) => [k, { t, c }]));
-export const DRUG = Object.fromEntries(DRUGS.map(d => [d.id, d]));
+const RXD = Object.fromEntries(RX.map(d => [d.id, d]));
+const RXCAT = Object.fromEntries(RX_CATS.map(([k,t,c]) => [k, { t, c }]));
+export const DRUG = Object.fromEntries([...DRUGS, ...RX].map(d => [d.id, d]));
 const dailymed = t => 'https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=' + encodeURIComponent(t);
 const medline  = t => 'https://vsearch.nlm.nih.gov/vivisimo/cgi-bin/query-meta?v%3Aproject=medlineplus&query=' + encodeURIComponent(t);
 export const pharmKey = id => 'pharm:' + id;
@@ -36,9 +39,27 @@ export function pharmQuestions(){
     out.push({ id:`pharm-ai#${i}`, q:`What is the active ingredient in <b>${esc(prod)}</b>?`, o:opts.map(cap), a:at,
       why:`${esc(prod)} contains ${right}. Store brands with the same active ingredient are the same medicine.`, cid:'pharm', uk:pharmKey(DRUG_FOR_INGR[right]), tag:'Pharmacy \u00b7 active ingredients', color:PHARM_COLOR });
   });
+  RX_QS.forEach((q,i) => out.push({ id:`rx#${i}`, q:q[1], o:q[2], a:q[3], why:q[4], cid:'pharm', uk:pharmKey(q[0]), tag:`Prescriptions \u00b7 ${RXD[q[0]].name}`, color:RXCAT[RXD[q[0]].cat].c }));
+  // Brand -> generic, from each prescription entry's first brand name.
+  const named = RX.map(d => ({ d, brand: firstBrand(d.brands) })).filter(x => x.brand);
+  named.forEach(({d, brand}, i) => {
+    const others = RX.filter(x => x.cat !== d.cat).map(x => x.name);
+    const wrong = [0,1,2].map(k => others[(i*5 + k*17) % others.length]).filter((v,j,a) => a.indexOf(v) === j && v !== d.name);
+    while(wrong.length < 3) wrong.push(RX[(i + wrong.length + 3) % RX.length].name);
+    const opts = wrong.slice(0,3); const at = (i*3) % 4; opts.splice(at, 0, d.name);
+    out.push({ id:`rx-bg#${d.id}`, q:`<b>${esc(brand)}</b> is a brand name for which drug?`, o:opts.map(esc), a:at,
+      why:`${esc(brand)} is ${esc(d.name)} (${esc(d.cls)}). Pharmacy labels show the generic name; knowing both prevents mix-ups.`, cid:'pharm', uk:pharmKey(d.id), tag:'Prescriptions \u00b7 brand and generic', color:RXCAT[d.cat].c });
+  });
   return out;
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+/* First real brand in a brands string: skips parenthesized former brands and anything after a middle dot. */
+const firstBrand = s => {
+  const b = s.split('\u00b7')[0].split(/[,;]/)
+    .map(x => x.replace(/^\s*Many:\s*/,'').replace(/\s*\(.*$/,'').replace(/^\s*\(/,'').replace(/\)\s*$/,'').trim())
+    .find(x => x && !/generic|store|unbranded/i.test(x));
+  return b && b.length < 30 ? b : null;
+};
 
 /* ---------- review cards for drugs you have opened ---------- */
 export function pharmCards(isMet){
@@ -47,6 +68,11 @@ export function pharmCards(isMet){
     if(!isMet(pharmKey(d.id))) return;
     out.push({ id:`p1:${d.id}`, q:`What is <b>${esc(d.name)}</b> (${esc(d.brands.split(/[,\u00b7(]/)[0].trim())}) used for, and how does it work?`, a:`${esc(d.uses)}<br><br>${esc(d.how)}`, tag:'Pharmacy', color:CAT[d.cat].c, kind:'Drug' });
     out.push({ id:`p2:${d.id}`, q:`What is the most important warning for <b>${esc(d.name)}</b>?`, a:esc(d.warn[0]), tag:'Pharmacy \u00b7 safety', color:CAT[d.cat].c, kind:'Drug' });
+  });
+  RX.forEach(d => {
+    if(!isMet(pharmKey(d.id))) return;
+    out.push({ id:`r1:${d.id}`, q:`What is <b>${esc(d.name)}</b> (${esc(firstBrand(d.brands) || d.cls)}) used for, and how does it work?`, a:`${esc(d.uses)}<br><br>${esc(d.how)}`, tag:'Prescriptions', color:RXCAT[d.cat].c, kind:'Rx' });
+    out.push({ id:`r2:${d.id}`, q:`<b>${esc(d.name)}</b>: what is a key safety warning or interaction?`, a:esc(d.boxed || d.warn[0]) + (d.avoid?.[0] ? `<br><br><b>Avoid:</b> ${esc(d.avoid[0])}` : ''), tag:'Prescriptions \u00b7 safety', color:RXCAT[d.cat].c, kind:'Rx' });
   });
   return out;
 }
@@ -57,19 +83,20 @@ export function pharmCards(isMet){
    ============================================================ */
 export function renderPharmacy(ctx){
   const tab = ctx.args[0] || 'guide';
-  const tabs = [['guide','Drug guide'],['finder','Symptom finder'],['checker','Overlap checker'],['practice','Practice'],['primer','Pharmacy 101']];
-  const isDrug = !!DRUG[tab];
+  const tabs = [['guide','OTC aisle'],['rx','Prescriptions'],['finder','Symptom finder'],['checker','Overlap checker'],['practice','Practice'],['primer','Pharmacy 101']];
+  const isRx = !!RXD[tab], isDrug = !!DRUG[tab] && !isRx;
   ctx.root.innerHTML = `
     <section id="ph-top" data-rail="Pharmacy">
-      <h2>The pharmacy aisle</h2>
-      <p class="lede-2">The ${DRUGS.length} major nonprescription medicines you will find at a Schnucks pharmacy or a Walgreens: what each one is, how it works, how the label says to take it, what to watch for, and how it is sold.</p>
-      <div class="ph-warn"><b>For learning, not medical advice.</b> Directions summarize typical U.S. Drug Facts labels for adults and children 12+; your package is the authority. Ask a pharmacist before combining medicines or if you are pregnant, take prescriptions, or have health conditions. Poison Control: <a href="tel:18002221222">1-800-222-1222</a>. Emergency: 911.</div>
-      <div class="tabs" role="tablist">${tabs.map(([k,l]) => `<a class="tabs-a" href="#pharmacy${k==='guide'?'':'/'+k}" role="tab" aria-selected="${tab===k || (isDrug && k==='guide')}">${l}</a>`).join('')}</div>
+      <h2>The pharmacy</h2>
+      <p class="lede-2">The ${DRUGS.length} major nonprescription medicines on the shelves of a Schnucks pharmacy or a Walgreens, and ${RX.length} of the most commonly filled prescriptions behind the counter: what each one is, how it works, how it is taken, what to watch for, and how it is sold.</p>
+      <div class="ph-warn"><b>For learning, not medical advice.</b> OTC directions summarize typical U.S. Drug Facts labels for adults and children 12+, and your package is the authority; prescription pages give no doses, since your prescriber sets them. Ask a pharmacist before combining medicines or if you are pregnant, take prescriptions, or have health conditions. Poison Control: <a href="tel:18002221222">1-800-222-1222</a>. Emergency: 911.</div>
+      <div class="tabs" role="tablist">${tabs.map(([k,l]) => `<a class="tabs-a" href="#pharmacy${k==='guide'?'':'/'+k}" role="tab" aria-selected="${tab===k || (isDrug && k==='guide') || (isRx && k==='rx')}">${l}</a>`).join('')}</div>
     </section>
     <div id="ph-body"></div>`;
   const body = ctx.root.querySelector('#ph-body');
+  if(isRx) return rxPage(body, RXD[tab], ctx);
   if(isDrug) return drugPage(body, DRUG[tab], ctx);
-  (({ guide, finder, checker, practice, primer })[tab] || guide)(body, ctx);
+  (({ guide, rx:rxGuide, finder, checker, practice, primer })[tab] || guide)(body, ctx);
 }
 
 /* ---------- guide ---------- */
@@ -207,7 +234,7 @@ function practice(el, ctx){
   const pool = seen.length >= 10 ? seen : all;
   const set = shuffle(pool).slice(0, 10);
   el.innerHTML = `<section id="ph-practice" data-rail="Practice">
-    <p class="lede-2">Ten questions ${seen.length >= 10 ? 'from the drugs you have studied' : 'from across the aisle (open more drug pages to focus this on what you\u2019ve studied)'}. Misses go into your daily-question retry queue. Pharmacy questions also appear in the question of the day once you open a drug\u2019s page.</p>
+    <p class="lede-2">Ten questions ${seen.length >= 10 ? 'from the drugs you have studied' : 'from across the OTC aisle and the prescription counter (open more drug pages to focus this on what you\u2019ve studied)'}. Misses go into your daily-question retry queue. Pharmacy questions also appear in the question of the day once you open a drug\u2019s page.</p>
     ${set.map((q,i) => `<div class="q" data-i="${i}"><p class="qt">${i+1}. ${q.q}</p>${q.o.map((o,j) => `<label><input type="radio" name="phq${i}" value="${j}">${o}</label>`).join('')}<div class="why">${q.why} <a href="#pharmacy/${q.uk.slice(6)}">Read the drug page</a></div></div>`).join('')}
     <div class="quiz-foot"><button class="btn" id="ph-grade">Grade</button><a class="btn ghost" href="#pharmacy/practice" id="ph-again">New set</a><span class="score" id="ph-score"></span></div></section>`;
   el.querySelector('#ph-again').onclick = e => { e.preventDefault(); practice(el, ctx); };
@@ -229,6 +256,73 @@ const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Mat
 /* ---------- primer ---------- */
 function primer(el){
   el.innerHTML = `<section id="ph-primer" data-rail="Pharmacy 101">
+    <h3 class="sub" style="border:0;margin-top:0;padding-top:0">The OTC aisle</h3>
     ${PRIMER.map(p => `<div class="card ph-primer"><h4>${esc(p.h)}</h4><p>${p.b}</p></div>`).join('')}
+    <h3 class="sub">The prescription counter</h3>
+    ${RX_PRIMER.map(p => `<div class="card ph-primer"><h4>${esc(p.h)}</h4><p>${p.b}</p></div>`).join('')}
     <h3 class="sub">Sources</h3><ul class="readings">${PHARM_SRC.map(([t,u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul></section>`;
+}
+
+/* ============================================================
+   PRESCRIPTIONS
+   ============================================================ */
+let RX_STATE = { q:'', cat:'' };
+function rxGuide(el, ctx){
+  el.innerHTML = `<section id="rx-guide" data-rail="Prescriptions">
+    <div class="ph-warn"><b>Prescription drugs are dosed by a prescriber for one person.</b> These pages explain what each medicine is and how it is used in general; they don\u2019t give doses. Never start, stop or change a prescription without talking to the prescriber or pharmacist.</div>
+    <div class="ph-tools"><input type="search" id="rx-q" class="search" placeholder="Search a brand, generic or condition \u2014 Lipitor, metformin, blood pressure\u2026" value="${esc(RX_STATE.q)}">
+      <span class="fine" id="rx-count"></span></div>
+    <div class="ph-cats"><button data-c="" aria-pressed="${!RX_STATE.cat}">All</button>${RX_CATS.map(([k,t,c]) => `<button data-c="${k}" style="--cc:${c}" aria-pressed="${RX_STATE.cat===k}">${t}</button>`).join('')}</div>
+    <div class="ph-grid" id="rx-grid"></div></section>`;
+  const paint = () => {
+    const q = RX_STATE.q.toLowerCase().trim();
+    const list = RX.filter(d => (!RX_STATE.cat || d.cat === RX_STATE.cat) && (!q || [d.name, d.brands, d.uses, d.cls, RXCAT[d.cat].t].join(' ').toLowerCase().includes(q)));
+    el.querySelector('#rx-count').textContent = `${list.length} of ${RX.length}`;
+    el.querySelector('#rx-grid').innerHTML = list.length ? RX_CATS.map(([k,t,c]) => {
+      const items = list.filter(d => d.cat === k); if(!items.length) return '';
+      return `<div class="ph-group"><h3 class="sub" style="--cc:${c}"><i class="dot-c"></i>${t}</h3><div class="ph-cards">${items.map(d => `
+        <a class="ph-card" href="#pharmacy/${d.id}" style="--cc:${c}">
+          <span class="ph-brand rx">${esc(firstBrand(d.brands) || 'Rx')}</span>${d.sched ? `<span class="ph-sched">${esc(d.sched.match(/Schedule [IV]+/)?.[0] || 'Controlled')}</span>` : ''}
+          <b>${esc(d.name)}</b><span class="ph-cls">${esc(d.cls)}</span><span class="ph-use">${esc(d.uses)}</span>
+          ${ctx.isMet(pharmKey(d.id)) ? '<span class="ph-seen">studied</span>' : ''}</a>`).join('')}</div></div>`;
+    }).join('') : `<p class="fine">Nothing matches. Try the generic name, a brand, or a condition.</p>`;
+  };
+  el.querySelector('#rx-q').oninput = e => { RX_STATE.q = e.target.value; paint(); };
+  el.querySelectorAll('.ph-cats button').forEach(b => b.onclick = () => {
+    RX_STATE.cat = b.dataset.c; el.querySelectorAll('.ph-cats button').forEach(x => x.setAttribute('aria-pressed', x === b)); paint(); });
+  paint();
+}
+
+function rxPage(el, d, ctx){
+  ctx.open(d.id);
+  const c = RXCAT[d.cat];
+  const same = RX.filter(x => x.cat === d.cat && x.id !== d.id);
+  const idx = RX.indexOf(d), prev = RX[idx-1], next = RX[idx+1];
+  const sec = (id, rail, h, inner) => `<section id="${id}" data-rail="${rail}"><h3 class="sub">${h}</h3>${inner}</section>`;
+  el.innerHTML = `
+    <div class="crumbs"><a href="#pharmacy/rx">Prescriptions</a> / ${esc(c.t)} / ${esc(d.name)}</div>
+    <article class="lesson ph-drug" style="--c:${c.c}">
+      <header class="lesson-h"><span class="code">Prescription \u00b7 ${esc(c.t)} \u00b7 ${esc(d.cls)}</span>
+        <h2>${esc(d.name)}</h2><p class="sub">${esc(d.brands)}</p>
+        <div class="ph-ingr"><span>Rx only</span>${d.sched ? `<span class="sched">${esc(d.sched)}</span>` : ''}<span class="gen">Generic: ${esc(d.generic)}</span></div></header>
+      ${d.boxed ? `<div class="ph-boxed"><span class="k">FDA boxed warning</span><p>${esc(d.boxed)}</p></div>` : ''}
+      ${sec('rx-uses','What it\u2019s for','What it\u2019s for',`<p>${esc(d.uses)}</p>`)}
+      ${sec('rx-how','How it works','How it works',`<p>${esc(d.how)}</p>`)}
+      ${sec('rx-taken','How it\u2019s taken','How it\u2019s usually taken',`<div class="ph-dose"><p>${esc(d.taken)}</p><p class="fine">Your prescription label and your prescriber\u2019s instructions come first.</p></div>`)}
+      ${sec('rx-side','Side effects','Common side effects',`<ul class="ph-list">${d.side.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`)}
+      ${sec('rx-warn','Warnings','Important warnings',`<ul class="ph-list warn">${d.warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>${d.boxed === false ? '<p class="fine">No FDA boxed warning on the label.</p>' : ''}`)}
+      ${sec('rx-avoid','Interactions','Interactions to know',`<ul class="ph-list">${d.avoid.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`)}
+      ${sec('rx-monitor','Monitoring','What gets monitored',`<p>${esc(d.monitor)}</p>`)}
+      ${sec('rx-counter','At the counter','At the pharmacy counter',`<div class="ph-store"><p>${esc(d.counter)}</p></div>
+        <aside class="ask"><span class="k">Did you know</span><p>${esc(d.fact)}</p></aside>`)}
+      ${same.length ? sec('rx-same','Same group',`Also in ${esc(c.t)}`,`<div class="ph-chips">${same.map(x => `<a href="#pharmacy/${x.id}">${esc(x.name)}</a>`).join('')}</div>`) : ''}
+      ${sec('rx-src','Look it up','Look it up',`<ul class="readings"><li><a href="${dailymed(d.ref)}" target="_blank" rel="noopener">DailyMed: prescribing information for \u201c${esc(d.ref)}\u201d</a> <span>\u2014 National Library of Medicine</span></li>
+        <li><a href="${medline(d.name)}" target="_blank" rel="noopener">MedlinePlus: ${esc(d.name)}</a> <span>\u2014 National Library of Medicine</span></li></ul>
+        <button class="btn ghost" id="rx-keep">Keep a note in my field notebook</button> <span class="ok" id="rx-keep-ok"></span>`)}
+    </article>
+    <nav class="pager">${prev ? `<a href="#pharmacy/${prev.id}">\u2190 ${esc(prev.name)}</a>` : '<span></span>'}${next ? `<a href="#pharmacy/${next.id}">${esc(next.name)} \u2192</a>` : '<span></span>'}</nav>`;
+  el.querySelector('#rx-keep').onclick = () => {
+    ctx.addNote(`Prescription: ${d.name}`, `${d.brands}\nFor: ${d.uses}\n${d.boxed ? 'Boxed warning: ' + d.boxed + '\n' : ''}Key interaction: ${d.avoid[0]}\nAt the counter: ${d.counter}`, 'Pharmacy');
+    el.querySelector('#rx-keep-ok').textContent = 'Kept.';
+  };
 }

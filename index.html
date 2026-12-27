@@ -277,7 +277,7 @@
   <section id="s-study" data-rail="Study settings">
     <h2>Study settings</h2>
     <label class="pref"><input type="checkbox" id="pref-vocab"> Include vocabulary cards in the review deck</label>
-    <label class="pref"><input type="checkbox" id="pref-pharm"> Include pharmacy drugs you have studied in the review deck and question of the day</label>
+    <label class="pref"><input type="checkbox" id="pref-pharm"> Include pharmacy drugs (OTC and prescription) you have studied in the review deck and question of the day</label>
     <label class="pref">Daily question draws from
       <select id="pref-pool"><option value="met">units I have opened (recommended)</option><option value="all">the whole program</option></select></label>
   </section>
@@ -319,7 +319,7 @@
   const chips = document.getElementById('hero-courses');
   if(chips) chips.innerHTML = COURSES.map(c =>
     `<a class="disc-chip" href="#program/${c.id}" style="border-left-color:${c.color}">${c.code} ${c.title}</a>`).join('') +
-    `<a class="disc-chip" href="#pharmacy" style="border-left-color:#2E6E7E">Pharmacy aisle</a>`;
+    `<a class="disc-chip" href="#pharmacy" style="border-left-color:#2E6E7E">Pharmacy: OTC & Rx</a>`;
 </script>
 </body>
 </html>
